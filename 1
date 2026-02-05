@@ -1,0 +1,46 @@
+# Install required libraries
+# !pip install nltk transformers tokenizers
+
+import nltk
+from nltk.tokenize import word_tokenize
+nltk.download('punkt')
+nltk.download('punkt_tab')
+
+# Step 1: Word-level tokenization
+text = "sudheer"
+tokens = word_tokenize(text)
+print("Word Tokens:", tokens)
+
+# Step 2: Character-level tokenization
+char_tokens = list(text)
+print("Character Tokens:", char_tokens[:50])
+
+# Step 3: Subword-level tokenization using ByteLevelBPETokenizer
+from tokenizers import ByteLevelBPETokenizer
+
+bpe_tokenizer = ByteLevelBPETokenizer()
+bpe_tokenizer.train_from_iterator([text], vocab_size=100, min_frequency=1)
+bpe_tokens = bpe_tokenizer.encode(text).tokens
+print("Subword Tokens (BPE):", bpe_tokens)
+
+# Step 4: Embedding using Hugging Face Transformers
+from transformers import AutoTokenizer, AutoModel
+import torch
+
+# Load pretrained model and tokenizer
+model_name = "distilbert-base-uncased"
+hf_tokenizer = AutoTokenizer.from_pretrained(model_name)
+hf_model = AutoModel.from_pretrained(model_name)
+
+# Tokenize and get embeddings
+inputs = hf_tokenizer(text, return_tensors="pt")
+with torch.no_grad():
+    outputs = hf_model(**inputs)
+
+# Extract embeddings
+last_hidden_state = outputs.last_hidden_state  # shape: [batch_size, seq_len, hidden_dim]
+print("Embedding shape:", last_hidden_state.shape)
+
+# Optional: print embeddings for each token
+for token, embedding in zip(hf_tokenizer.tokenize(text), last_hidden_state[0]):
+    print(f"{token}: {embedding[:5]}")  # Show first 5 values for brevity
